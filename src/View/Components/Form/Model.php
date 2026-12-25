@@ -47,6 +47,7 @@ class Model extends Component
         $query = $modelClass::query()->scopes(value($meta['scopes'] ?? []));
 
         $this->options = $query
+            ->orderBy($this->titleColumn)
             ->pluck($this->titleColumn, (new $modelClass)->getKeyName())
             ->when($this->property->type->nullable, static function (Collection $options) {
                 $options->prepend('-- '.trans('formster::form.null').' --', '');
