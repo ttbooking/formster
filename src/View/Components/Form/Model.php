@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
 use InvalidArgumentException;
@@ -35,23 +34,19 @@ class Model extends Component
 
         /**
          * @var array{
-         *     title_column: string|Closure(): string,
-         *     scope_name: string|null|Closure(): string|null,
-         *     scope_parameters: mixed|Closure(): mixed,
+         *     title_column?: string|Closure(): string,
+         *     scopes?: string|array<mixed>|Closure(): string|array<mixed>,
          *     ...<string, mixed>
          * } $meta
          */
         $meta = $this->property->meta;
 
         $this->titleColumn = value($meta['title_column'] ?? 'name');
-        $scopeName = value($meta['scope_name'] ?? null);
-        $scopeParameters = Arr::wrap(value($meta['scope_parameters'] ?? []));
 
-        $this->options = $modelClass::query()
-            ->when($scopeName, static function ($model) use ($scopeName, $scopeParameters) {
-                /** @var Builder<EloquentModel> */
-                return $model->$scopeName(...$scopeParameters);
-            })
+        /** @var Builder<EloquentModel> $query */
+        $query = $modelClass::query()->scopes(value($meta['scopes'] ?? []));
+
+        $this->options = $query
             ->pluck($this->titleColumn, (new $modelClass)->getKeyName())
             ->when($this->property->type->nullable, static function (Collection $options) {
                 $options->prepend('-- '.trans('formster::form.null').' --', '');
